@@ -6,6 +6,11 @@ The [demo](https://cameronspears.github.io/vitest-touched/demo/) keeps the test 
 view on phones. Switch between the [phone checklist](docs/phone.png) and the desktop
 diagram without losing your selections. The vitest-touched package stays at 0.1.1.
 
+## 0.1.2
+
+Changing a saved snapshot now runs the matching test. The command and preview
+select every test if they can't match the snapshot to a test file.
+
 ## 0.1.1
 
 The command now selects every test when a file moves or disappears. Previously, a test
