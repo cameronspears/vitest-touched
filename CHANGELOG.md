@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2
+
+Changing a saved snapshot now runs the matching test. The command and preview
+select every test if they can't match the snapshot to a test file.
+
 ## 0.1.1
 
 The command now selects every test when a file moves or disappears. Previously, a test

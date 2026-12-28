@@ -1,6 +1,6 @@
 {
   "name": "vitest-touched",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Run only the Vitest tests a change touched, and every test when it can't be sure. Built for pull request CI.",
   "license": "MIT",
   "author": "Cameron Spears",

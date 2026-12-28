@@ -156,7 +156,7 @@ async function main(argv: string[]): Promise<number> {
   // Vitest can't trace imports of a missing file, including the old path of a rename.
   const root = changes.files ? repoRoot(cwd) : cwd;
   const missing = changes.files?.find((file) => !statSync(path.join(root, file), { throwIfNoEntry: false })?.isFile());
-  const chosen: Plan = missing
+  let chosen: Plan = missing
     ? { mode: 'all', why: `${missing} is missing` }
     : plan({
         changed: changes.files,
@@ -166,9 +166,23 @@ async function main(argv: string[]): Promise<number> {
       });
 
   // Changed paths are relative to the repository root. Vitest expects paths relative to here.
-  const related = chosen.mode === 'touched'
-    ? chosen.changed.map((file) => toPosix(path.relative(cwd, path.join(root, file))))
-    : [];
+  const related: string[] = [];
+  if (chosen.mode === 'touched') {
+    const isTest = globToRegExp(options.tests);
+    for (const file of chosen.changed) {
+      const local = toPosix(path.relative(cwd, path.join(root, file)));
+      related.push(local);
+      if (!local.endsWith('.snap')) continue;
+      // Vitest reads snapshots at runtime, outside the import graph.
+      const owner = local.replace(/(^|\/)__snapshots__\/([^/]+)\.snap$/, '$1$2');
+      if (owner === local || owner.startsWith('../') || !isTest.test(owner) ||
+          !statSync(owner, { throwIfNoEntry: false })?.isFile()) {
+        chosen = { mode: 'all', why: `couldn't identify the test for ${file}` };
+        break;
+      }
+      related.push(owner);
+    }
+  }
 
   if (options.dryRun) {
     await printPlan(cwd, chosen, changes.base, related, vitest.require);

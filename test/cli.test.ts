@@ -42,6 +42,8 @@ beforeAll(() => {
   write('src/price.js', 'export const price = (n) => n * 2;\n');
   write('src/label.js', 'export const label = (s) => s.trim();\n');
   write('test/price.test.js', test('doubles', "import { price } from '../src/price.js';", 'expect(price(2)).toBe(4);'));
+  write('test/count.test.js', test('count', '', 'expect(3).toMatchSnapshot();'));
+  write('test/__snapshots__/count.test.js.snap', '// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html\n\nexports[`count 1`] = `3`;\n');
   // Broken on purpose: it only fails if it runs, which it shouldn't unless label.js changes.
   write('test/label.test.js', test('trims', "import { label } from '../src/label.js';", "expect(label(' a ')).toBe('b');"));
   write('test/files.test.js', test('reads', "import { existsSync } from 'node:fs';", "expect(existsSync('package.json')).toBe(true);"));
@@ -76,6 +78,23 @@ describe('the vitest-touched command', { timeout: 30_000 }, () => {
     const broken = run('--base', 'main');
     expect(broken.code).toBe(1);
     git('checkout', '-q', 'src/label.js');
+  });
+
+  it('runs the owner of a changed snapshot and falls back for a custom path', () => {
+    const snap = 'test/__snapshots__/count.test.js.snap';
+    write(snap, readFileSync(path.join(dir, snap), 'utf8').replace('`3`', '`5`'));
+    try {
+      expect(run('--dry-run', '--base', 'main').out).toContain('test/count.test.js');
+      const result = run('--base', 'main');
+      expect(result.code).toBe(1);
+      expect(result.err).toContain('Snapshot');
+      expect(result.out).not.toContain('label.test.js');
+      write('custom.snap', 'custom');
+      expect(run('--dry-run', '--base', 'main').out).toContain('would run every test');
+    } finally {
+      git('checkout', '-q', snap);
+      rmSync(path.join(dir, 'custom.snap'), { force: true });
+    }
   });
 
   it('runs the full suite so a missing import fails the build', () => {

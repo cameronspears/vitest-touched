@@ -44,6 +44,9 @@ never imports it, so the import graph can't tell when it matters. These run on e
 spots them by searching each test's source for `fs`, `fs/promises`, `child_process` (with or without
 `node:`) and `import.meta.glob`.
 
+If you edit a saved snapshot like `__snapshots__/cart.test.ts.snap`, vitest-touched runs
+`cart.test.ts`. If it can't find the matching test, it runs the full suite.
+
 If you move or delete a file, vitest-touched [selects the full suite](test/cli.test.ts). Vitest can miss tests
 that still import the old path.
 
