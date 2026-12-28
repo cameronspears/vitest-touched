@@ -44,10 +44,13 @@ never imports it, so the import graph can't tell when it matters. These run on e
 spots them by searching each test's source for `fs`, `fs/promises`, `child_process` (with or without
 `node:`) and `import.meta.glob`.
 
-Every test, when a file everything depends on changes, or when it can't tell what changed. By
-default that's any `package.json`, lockfile, `pnpm-workspace.yaml`, `.npmrc`, `.nvmrc`,
-`.node-version`, `tsconfig*.json`, Vite or Vitest config, test setup file, and anything in
-`.github/workflows/`.
+If you move or delete a file, vitest-touched [selects the full suite](test/cli.test.ts). Vitest can miss tests
+that still import the old path.
+
+vitest-touched also selects the full suite when it can't tell what changed or when a shared file
+changes. By default, shared files include any `package.json`, lockfile, `pnpm-workspace.yaml`,
+`.npmrc`, `.nvmrc`, `.node-version`, `tsconfig*.json`, Vite or Vitest config, test setup file,
+and anything in `.github/workflows/`.
 
 To work out what changed, it compares with `--base` if you give one, then the pull request's target
 branch on GitHub, then origin's default branch, then the first parent of a merge commit. It compares

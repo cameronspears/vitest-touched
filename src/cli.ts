@@ -7,7 +7,7 @@
  * when no test was touched; 2 for a bad option, bad config or missing Vitest.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -20,7 +20,7 @@ import { globToRegExp, plan, readsDisk, type Plan } from './plan.js';
 /** A problem with how the tool was called or set up. Exits with code 2. */
 class UsageError extends Error {}
 
-// Colour only on a terminal, unless NO_COLOR turns it off or FORCE_COLOR turns it on.
+// Color only on a terminal, unless NO_COLOR turns it off or FORCE_COLOR turns it on.
 const { NO_COLOR, FORCE_COLOR } = process.env;
 const useColor =
   typeof util.styleText === 'function' &&
@@ -153,23 +153,22 @@ async function main(argv: string[]): Promise<number> {
   }
   const vitest = vitestFrom(cwd);
   const changes = findChanges(cwd, options.base);
-  const alwaysRun = changes.files ? diskReaders(cwd, options) : [];
-  const chosen = plan({
-    changed: changes.files,
-    unknownReason: changes.files ? undefined : changes.why,
-    alwaysRun,
-    runEverything: options.runEverything,
-  });
-
-  // Changed paths are relative to the repository root; Vitest wants them relative to here.
-  // A deleted file can't be looked up, so it's left out (type-checking catches what still imports it).
+  // Vitest can't trace imports of a missing file, including the old path of a rename.
   const root = changes.files ? repoRoot(cwd) : cwd;
-  const related =
-    chosen.mode === 'touched'
-      ? chosen.changed
-          .map((file) => toPosix(path.relative(cwd, path.join(root, file))))
-          .filter((file) => existsSync(path.join(cwd, file)))
-      : [];
+  const missing = changes.files?.find((file) => !statSync(path.join(root, file), { throwIfNoEntry: false })?.isFile());
+  const chosen: Plan = missing
+    ? { mode: 'all', why: `${missing} is missing` }
+    : plan({
+        changed: changes.files,
+        unknownReason: changes.files ? undefined : changes.why,
+        alwaysRun: changes.files ? diskReaders(cwd, options) : [],
+        runEverything: options.runEverything,
+      });
+
+  // Changed paths are relative to the repository root. Vitest expects paths relative to here.
+  const related = chosen.mode === 'touched'
+    ? chosen.changed.map((file) => toPosix(path.relative(cwd, path.join(root, file))))
+    : [];
 
   if (options.dryRun) {
     await printPlan(cwd, chosen, changes.base, related, vitest.require);
@@ -180,15 +179,15 @@ async function main(argv: string[]): Promise<number> {
   if (chosen.mode === 'all') {
     say(`${NAME}: running ${paint('yellow', 'every test')}, because ${chosen.why}.`);
     vitestArgs.push('run', ...options.vitestArgs);
-  } else if (related.length === 0 && alwaysRun.length === 0) {
+  } else if (related.length === 0 && chosen.alwaysRun.length === 0) {
     say(`${NAME}: nothing changed since ${changes.base} and no test always runs, so there's nothing to run.`);
     return 0;
   } else {
     say(
       `${NAME}: running the tests that import ${paint('green', plural(chosen.changed.length, 'changed file'))} ` +
-        `since ${changes.base}, plus ${readers(alwaysRun.length)}.`
+        `since ${changes.base}, plus ${readers(chosen.alwaysRun.length)}.`
     );
-    vitestArgs.push('related', '--run', '--passWithNoTests', ...options.vitestArgs, ...related, ...alwaysRun);
+    vitestArgs.push('related', '--run', '--passWithNoTests', ...options.vitestArgs, ...related, ...chosen.alwaysRun);
   }
   return spawnSync(process.execPath, vitestArgs, { stdio: 'inherit' }).status ?? 1;
 }
