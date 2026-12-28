@@ -1,15 +1,15 @@
 # Changelog
 
-## Demo update · December 27, 2026
-
-The [demo](https://cameronspears.github.io/vitest-touched/demo/) keeps the test count in
-view on phones. Switch between the [phone checklist](docs/phone.png) and the desktop
-diagram without losing your selections. The vitest-touched package stays at 0.1.1.
-
 ## 0.1.2
 
 Changing a saved snapshot now runs the matching test. The command and preview
 select every test if they can't match the snapshot to a test file.
+
+## Demo update · December 27, 2026
+
+The [demo](https://cameronspears.github.io/vitest-touched/demo/) keeps the test count in
+view on phones. Switch between the [phone checklist](docs/phone.png) and the desktop
+diagram without losing your selections. That demo update shipped with 0.1.1.
 
 ## 0.1.1
 
