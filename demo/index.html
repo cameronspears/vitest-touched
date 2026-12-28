@@ -9,20 +9,20 @@
         color-scheme: light dark;
         --bg: #fff;
         --text: #222;
-        --muted: #777;
+        --muted: #545454;
         --rule: #e6e6e6;
         --code: #f6f6f6;
-        --line: #c4c4c4;
+        --line: #888;
         --run: #1a7f37;
       }
       @media (prefers-color-scheme: dark) {
         :root {
           --bg: #111;
           --text: #ddd;
-          --muted: #888;
+          --muted: #b4b4b4;
           --rule: #2a2a2a;
           --code: #1a1a1a;
-          --line: #4a4a4a;
+          --line: #777;
           --run: #5fd47f;
         }
       }
@@ -72,25 +72,83 @@
         border: 1px solid var(--rule);
         cursor: pointer;
       }
-      .others {
+      .summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        border-block: 1px solid var(--rule);
+        padding: 8px 0;
+        margin: 16px 0;
+        background: var(--bg);
+      }
+      #count {
+        font-variant-numeric: tabular-nums;
+      }
+      #reset {
+        min-height: 44px;
+        font: 600 14px system-ui, sans-serif;
+        border-color: var(--line);
+        border-radius: 8px;
+      }
+      #reset:active { background: var(--code); }
+      #reset:focus-visible, label:has(:focus-visible) {
+        outline: 2px solid var(--text);
+        outline-offset: 2px;
+      }
+      fieldset {
         display: flex;
         flex-wrap: wrap;
-        align-items: center;
         gap: 4px 20px;
+        min-width: 0;
+        padding: 0;
         margin: 0 0 16px;
+        border: 0;
       }
-      .others label {
+      legend {
+        font-size: 15px;
+        font-weight: 600;
+        padding: 0;
+      }
+      label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
         font: 14px ui-monospace, Menlo, monospace;
         cursor: pointer;
       }
+      label:has(:checked) { font-weight: 700; }
+      input {
+        margin: 0;
+        width: 18px;
+        height: 18px;
+        flex: none;
+        accent-color: var(--text);
+      }
       .graph {
-        overflow-x: auto;
         margin: 0 0 24px;
+      }
+      #sources { display: none; }
+      @media (max-width: 820px), (pointer: coarse) and (max-width: 980px) {
+        html { scroll-padding-top: 80px; }
+        main { padding: 24px 16px 64px; }
+        .graph { display: none; }
+        #sources {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr));
+          gap: 0 12px;
+        }
+        #others { gap: 0 16px; }
+        .summary {
+          position: sticky;
+          top: 0;
+          z-index: 1;
+        }
       }
       svg {
         display: block;
         width: 100%;
-        min-width: 720px;
         height: auto;
       }
       svg text {
@@ -171,38 +229,36 @@
     <main>
       <h1>vitest-touched</h1>
       <p class="muted">
-        Click a file in this small made-up project to mark it changed, the way a pull request
-        would, and see which tests run. The choice comes from the package's real planning code.
+        Choose files to see which tests would run if you changed them.
         <a href="https://github.com/cameronspears/vitest-touched">Source on GitHub</a>.
       </p>
 
+      <div class="summary">
+        <strong id="count" role="status"></strong>
+        <button id="reset" type="button">Clear all</button>
+      </div>
+      <fieldset id="sources"><legend>Source files</legend></fieldset>
       <div class="graph">
         <svg id="graph" viewBox="0 0 980 360" role="group" aria-label="Import graph: source files on the left, tests on the right"></svg>
       </div>
 
-      <div class="others" id="others">
-        <span class="muted">Other files:</span>
-      </div>
-      <p><button id="reset" type="button">clear</button></p>
+      <fieldset id="others"><legend>Other files</legend></fieldset>
+      <div id="result"></div>
 
-      <div id="result" aria-live="polite"></div>
-
-      <h2>Things to notice</h2>
+      <h2>Try these changes</h2>
       <ol>
         <li>
-          Change <code>money.ts</code> and every test that imports it runs, even the ones that only
-          reach it through other files.
+          Choose <code>money.ts</code>. This selects even the tests that import it through another file.
         </li>
         <li>
           <code>styles.test.ts</code> runs every time. It reads <code>styles.css</code> from disk
-          instead of importing it, so the import graph can't see what it depends on.
+          without importing it, so Vitest can’t trace the connection.
         </li>
-        <li>Change <code>package.json</code> or <code>vitest.config.ts</code> and every test runs.</li>
+        <li>Choose <code>package.json</code> or <code>vitest.config.ts</code> to see all six tests selected.</li>
         <li>
-          Change <code>README.md</code> and nothing extra runs. No test imports it, and it isn't a
-          file every test depends on.
+          Choose <code>README.md</code>. No extra tests run because no test imports it.
         </li>
-        <li>Clear everything and only the test that reads the disk is left.</li>
+        <li>Choose <b>Clear all</b> to leave only the test that reads from disk.</li>
       </ol>
     </main>
 
@@ -239,7 +295,7 @@
         render();
       };
 
-      // Layout: columns left to right, boxes centred in each.
+      // Layout: columns left to right, boxes centered in each.
       const W = 160;
       const H = 34;
       const COL_X = [10, 210, 410, 610, 810];
@@ -309,15 +365,14 @@
         nodes.set(f.path, g);
       }
 
-      const others = document.getElementById('others');
       const boxes = new Map();
-      for (const f of files.filter((f) => f.other)) {
+      for (const f of files.filter((f) => !f.source)) {
         const label = document.createElement('label');
         const box = document.createElement('input');
         box.type = 'checkbox';
         box.addEventListener('change', () => toggle(f.path));
-        label.append(box, ` ${f.path}`);
-        others.appendChild(label);
+        label.append(box, f.path.replace(/^src\//, ''));
+        document.getElementById(f.other ? 'others' : 'sources').appendChild(label);
         boxes.set(f.path, box);
       }
       document.getElementById('reset').addEventListener('click', () => {
@@ -369,13 +424,13 @@
         }
         for (const [path, box] of boxes) box.checked = changed.has(path);
 
-        const summary = `<p><strong>${running.length} of ${tests.length} tests run.</strong> `;
+        document.getElementById('count').textContent = `${running.length} of ${tests.length} tests run`;
         document.getElementById('result').innerHTML = all
-          ? `${summary}Every test runs, because ${chosen.why}. Every test depends on it in ways the import graph can't show.</p>` +
+          ? `<p>All tests run because ${chosen.why}.</p>` +
             list('Runs', running, 'run')
-          : `${summary}${changed.size ? 'The tests this change could break, plus the one that reads the disk.' : 'Nothing changed, so only the test that reads the disk runs.'}</p>` +
+          : `<p>${changed.size ? 'Tests run if they import a changed file or read from disk.' : 'Only the test that reads from disk runs.'}</p>` +
             list('Imports a changed file', imports, 'run') +
-            list('Reads the disk', disk, 'run') +
+            list('Reads from disk', disk, 'run') +
             list('Skipped', skipped, 'skipped');
       }
       render();
