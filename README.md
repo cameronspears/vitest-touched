@@ -12,7 +12,7 @@ You’ll see one test. Select **package.json** to see six. On a phone, the
 [file picker](docs/phone.png) shows all eight source files without sideways scrolling.
 
 ```bash
-npm install -D https://github.com/cameronspears/vitest-touched/releases/download/v0.1.1/vitest-touched-0.1.1.tgz
+npm install -D vitest-touched
 npx vitest-touched --dry-run
 ```
 
