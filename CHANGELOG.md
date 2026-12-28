@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+The command now selects every test when a file moves or disappears. Previously, a test
+that still imported the missing file could be skipped, letting a broken build pass.
+The preview uses the same rule. See the [command tests](test/cli.test.ts).
+
 ## 0.1.0
 
 First release.

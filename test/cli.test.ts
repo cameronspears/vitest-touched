@@ -62,7 +62,7 @@ describe('the vitest-touched command', { timeout: 30_000 }, () => {
     expect(out).toMatch(/Imports a changed file \(1\)\n {4}test\/price\.test\.js/);
     expect(out).toMatch(/Reads the disk or runs commands, so always runs \(1\)\n {4}test\/files\.test\.js/);
     expect(out).not.toContain('Test Files');
-    expect(out).not.toContain('\x1b['); // no colour when the output isn't a terminal
+    expect(out).not.toContain('\x1b['); // no color when the output isn't a terminal
   });
 
   it('runs only the touched tests and passes on Vitest exit code', () => {
@@ -78,15 +78,20 @@ describe('the vitest-touched command', { timeout: 30_000 }, () => {
     git('checkout', '-q', 'src/label.js');
   });
 
-  it('leaves a deleted file out of the Vitest call', () => {
-    rmSync(path.join(dir, 'src/label.js'));
-    const { code, out } = run('--base', 'main');
-    expect(out).toContain('2 changed files');
-    expect(code).toBe(0);
-    git('checkout', '-q', 'src/label.js');
+  it('runs the full suite so a missing import fails the build', () => {
+    rmSync(path.join(dir, 'src/price.js'));
+    try {
+      expect(run('--dry-run', '--base', 'main').out).toContain('would run every test, because src/price.js is missing.');
+      const { code, out, err } = run('--base', 'main');
+      expect(out).toContain('running every test, because src/price.js is missing.');
+      expect(err).toContain('test/price.test.js');
+      expect(code).toBe(1);
+    } finally {
+      write('src/price.js', 'export const price = (n) => n + n;\n');
+    }
   });
 
-  it('colours the plan only when asked or on a terminal, and NO_COLOR wins', () => {
+  it('colors the plan only when asked or on a terminal, and NO_COLOR wins', () => {
     expect(run('--dry-run', '--base', 'main').out).not.toContain('\x1b[');
     expect(runWith({ FORCE_COLOR: '1' }, '--dry-run', '--base', 'main').out).toContain('\x1b[');
     expect(runWith({ FORCE_COLOR: '1', NO_COLOR: '1' }, '--dry-run', '--base', 'main').out).not.toContain('\x1b[');
