@@ -1,5 +1,11 @@
 # Changelog
 
+## Demo update · December 27, 2026
+
+The [demo](https://cameronspears.github.io/vitest-touched/demo/) keeps the test count in
+view on phones. Switch between the [phone checklist](docs/phone.png) and the desktop
+diagram without losing your selections. The vitest-touched package stays at 0.1.1.
+
 ## 0.1.1
 
 The command now selects every test when a file moves or disappears. Previously, a test

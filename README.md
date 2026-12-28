@@ -7,10 +7,12 @@ them ran a median of 85 test files, and the tests took 16 seconds instead of abo
 changed something every test depends on, so they ran the lot. Averaged over all 40, the test step
 went from about 90 seconds to 37.
 
-[Demo](https://cameronspears.github.io/vitest-touched/demo/) (click a file to change it and see which tests run)
+[Try the demo](https://cameronspears.github.io/vitest-touched/demo/). Choose **Clear all**.
+You’ll see one test. Select **package.json** to see six. On a phone, the
+[file picker](docs/phone.png) shows all eight source files without sideways scrolling.
 
 ```bash
-npm install -D vitest-touched
+npm install -D https://github.com/cameronspears/vitest-touched/releases/download/v0.1.1/vitest-touched-0.1.1.tgz
 npx vitest-touched --dry-run
 ```
 
