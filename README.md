@@ -1,18 +1,15 @@
 # vitest-touched
 
-Runs only the Vitest tests a change could break in CI, and every test when it can't be sure.
+**Vitest Touched is retired.** The hosted demo has closed. Existing installs still work.
+Version [0.1.2](https://www.npmjs.com/package/vitest-touched/v/0.1.2) is the last release.
 
-On the project it came from (about 640 test files), I looked at the last 40 pull requests. 32 of
-them ran a median of 85 test files, and the tests took 16 seconds instead of about 90. The other 8
-changed something every test depends on, so they ran the lot. Averaged over all 40, the test step
-went from about 90 seconds to 37.
+Vitest Touched runs the tests that a change could affect. If it can't tell
+what changed, it runs every test.
 
-[Try the demo](https://cameronspears.github.io/vitest-touched/demo/). Choose **Clear all**.
-You’ll see one test. Select **package.json** to see six. On a phone, the
-[file picker](docs/phone.png) shows all eight source files without sideways scrolling.
+## Use the last release
 
 ```bash
-npm install -D vitest-touched
+npm install -D vitest-touched@0.1.2
 npx vitest-touched --dry-run
 ```
 
@@ -132,6 +129,11 @@ cache, and it runs disk-reading tests without you listing them. If you can keep 
 vitest-affected first.
 
 It needs git, Node 20 or later and Vitest 3 or later.
+
+## Run the demo locally
+
+From the project folder, run `pnpm install --frozen-lockfile` and `pnpm demo`.
+Open [the local demo](http://localhost:4176/demo/). Press Ctrl+C to stop it.
 
 ## License
 
